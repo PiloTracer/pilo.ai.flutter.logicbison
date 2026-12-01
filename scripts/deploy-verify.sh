@@ -180,6 +180,24 @@ else
   else
     fail "expected exactly one FLUTTER_AGENT_OS_BEGIN/END pair, found $B/$E"
   fi
+  _ax_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+  _ax_sh=""
+  for _ax_cand in \
+    "$_ax_root/scripts/cursorrules-axioms.sh" \
+    "$_ax_root/../pilo.ai.logicbison/scripts/cursorrules-axioms.sh" \
+    "$_ax_root/../.ai/scripts/cursorrules-axioms.sh"
+  do
+    [ -f "$_ax_cand" ] || continue
+    _ax_sh="$(cd "$(dirname "$_ax_cand")" && pwd -P)/cursorrules-axioms.sh"
+    break
+  done
+  if [ -z "$_ax_sh" ]; then
+    fail "global axioms checker not found (Agent OS scripts/cursorrules-axioms.sh)"
+  elif bash "$_ax_sh" "$TARGET" --check >/dev/null; then
+    pass "global axioms block matches the Agent OS snippet"
+  else
+    fail "global axioms block missing or stale — re-run the deploy (it refreshes only that marked block)"
+  fi
   if awk '/FLUTTER_AGENT_OS_BEGIN/{b=NR} /FLUTTER_AGENT_OS_END/{e=NR} END{exit !(b && e && b<e)}' "$CR"; then
     pass "markers are ordered BEGIN before END"
     BLOCK="$(awk '/FLUTTER_AGENT_OS_END/{print; exit} /FLUTTER_AGENT_OS_BEGIN/{f=1} f' "$CR")"

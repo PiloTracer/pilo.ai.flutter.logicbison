@@ -21,6 +21,21 @@ if [[ -n "${AI_FLUTTER_SOURCE:-}" ]]; then
 else
   FRAMEWORK_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 fi
+# Global axioms helper. The block is owned by Agent OS, not by this framework.
+_ax_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+_ax_lib=""
+for _ax_cand in \
+  "$_ax_root/scripts/lib/refresh-axioms.sh" \
+  "$_ax_root/../pilo.ai.logicbison/scripts/lib/refresh-axioms.sh" \
+  "$_ax_root/../.ai/scripts/lib/refresh-axioms.sh"
+do
+  [[ -f "$_ax_cand" ]] || continue
+  _ax_lib="$(cd "$(dirname "$_ax_cand")" && pwd -P)/refresh-axioms.sh"
+  break
+done
+[[ -n "$_ax_lib" ]] || { echo "  axioms: FAIL — Agent OS scripts/lib/refresh-axioms.sh not found" >&2; exit 1; }
+# shellcheck disable=SC1090
+source "$_ax_lib"
 TARGET=""
 MODE=""
 QUIET=0
@@ -79,6 +94,11 @@ case "$MODE" in
     exit 2 ;;
   update|uninstall)
     [ -f "${TARGET}/FLUTTER_AGENT_OS.md" ] || { echo "error: nothing to $MODE — no install in $TARGET" >&2; exit 2; }
+    # update still carries the global axioms. uninstall does not delete them;
+    # other frameworks share the same .cursorrules.
+    if [ "$MODE" = "update" ]; then
+      apply_agent_os_axioms "$TARGET" "$DRY"
+    fi
     cat >&2 <<EOF
 $MODE is a skill-run protocol, not a script action:
   @flutter-deploy-basic $MODE - $TARGET   (equivalently: --$MODE)
@@ -199,6 +219,7 @@ if [ "$DRY" -eq 0 ]; then
       echo "  frameworks: ${token} not found (checked ${SIBLING_PARENT}) — left for runtime auto-discovery"
     fi
   done
+  apply_agent_os_axioms "$TARGET" "$DRY"
 fi
 
 # AGENTS.md / CLAUDE.md — the contract is useless to agents that never load .cursorrules.

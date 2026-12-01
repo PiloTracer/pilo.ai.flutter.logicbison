@@ -14,6 +14,8 @@ description: >-
 
 Installs **the framework**, not the app. `@flutter-release` ships your Flutter application; `@flutter-deploy-basic` puts this Agent OS into a repository so the other skills can run there. This skill owns the **basic (thin)** install only: a pointer file plus `.cursorrules` registration, with the skills read from the framework's own location.
 
+**Global axioms.** The script refreshes one marked region at the top of the target `.cursorrules` (`<!-- AGENT_OS_AXIOMS_BEGIN -->` … `<!-- AGENT_OS_AXIOMS_END -->`). The text is Agent OS `templates/cursorrules.axioms.snippet`. This is not a clobber: only that region is replaced, it is inserted once when missing, and it is never appended a second time. Do not delete it when merging the Flutter block.
+
 **Sibling skills:** fat installs are `@flutter-deploy-files`. Pick the mode first, then the skill that owns it.
 
 **Never gated.** Installation is the step that creates the state everything else requires.

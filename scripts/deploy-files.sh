@@ -224,6 +224,21 @@ if [ "$DRY" -eq 0 ]; then
       echo "  frameworks: ${token} not found next to target (checked ${TARGET_PARENT}) — left for runtime auto-discovery"
     fi
   done
+  _ax_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+  _ax_lib=""
+  for _ax_cand in \
+    "$_ax_root/scripts/lib/refresh-axioms.sh" \
+    "$_ax_root/../pilo.ai.logicbison/scripts/lib/refresh-axioms.sh" \
+    "$_ax_root/../.ai/scripts/lib/refresh-axioms.sh"
+  do
+    [[ -f "$_ax_cand" ]] || continue
+    _ax_lib="$(cd "$(dirname "$_ax_cand")" && pwd -P)/refresh-axioms.sh"
+    break
+  done
+  [[ -n "$_ax_lib" ]] || { echo "  axioms: FAIL — Agent OS scripts/lib/refresh-axioms.sh not found" >&2; exit 1; }
+  # shellcheck disable=SC1090
+  source "$_ax_lib"
+  apply_agent_os_axioms "$TARGET"
 fi
 
 # AGENTS.md / CLAUDE.md — the contract is useless to agents that never load .cursorrules.
